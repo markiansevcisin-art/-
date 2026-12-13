@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Сюрприз 🎁</title>
+<meta name="claude:search" content="Анімований сюрприз із символів: подарункова коробка з бантом відкривається, розлітається частинками і перетворюється на букет ромашок. Торкніться, щоб повторити.">
+<style>
+:root{color-scheme:dark;--bg:#000}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100dvh}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Подарунок, що перетворюється на букет ромашок"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let W,H,S;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);S=Math.min(W/380,H/460)}
+addEventListener('resize',size);size();
+
+const R=Math.random,pick=a=>a[R()*a.length|0];
+const cl=v=>Math.max(0,Math.min(1,v)),ease=v=>(v=cl(v))*v*(3-2*v),mix=(a,b,t)=>a+(b-a)*t;
+const GOLD=['#f3d89a','#e8bd6a','#fff0c4'],RED=['#c9362f','#a8241f','#e0503c'],DARK=['#8e1f1c','#731815','#a22b23'];
+
+function inPoly(px,py,p){let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[d,e]=p[j];if((b>py)!=(e>py)&&px<(d-a)*(py-b)/(e-b)+a)r=!r}return r}
+function grid(test,x0,y0,x1,y1){const o=[];for(let y=y0;y<=y1;y+=5.5)for(let X=x0;X<=x1;X+=4.5){const col=test(X,y);if(col)o.push({x:X,y,col,ch:pick('=#%@o+*8&-'),s:R(),rx:R(),ry:R()})}return o}
+
+// коробка
+const L=[[125,270],[200,300],[200,400],[125,370]],Rt=[[200,300],[275,270],[275,370],[200,400]];
+const box=grid((X,y)=>{
+ if(inPoly(X,y,L))return Math.abs(X-162)<9?pick(GOLD):pick(DARK);
+ if(inPoly(X,y,Rt))return Math.abs(X-238)<9?pick(GOLD):pick(RED)},125,270,275,400);
+// кришка
+const lid=grid((X,y)=>{
+ const top=Math.abs(X-200)/82+Math.abs(y-268)/34<=1;
+ const rim=!top&&Math.abs(X-200)<=82&&y>268&&y<=268+34*(1-Math.abs(X-200)/82)+16;
+ if(!top&&!rim)return;
+ const u=(X-200)/82,v=(y-268)/34;
+ if(top&&(Math.abs(u-v)<.14||Math.abs(u+v)<.14))return pick(GOLD);
+ return pick(top?RED:DARK)},118,234,282,320);
+// бант
+function loop(X,y,cx,cy,a){const dx=X-cx,dy=y-cy,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a),d=Math.hypot(u/40,v/21);return d<=1&&d>.5}
+const bow=grid((X,y)=>{
+ if(loop(X,y,170,208,.75)||loop(X,y,230,208,-.75)||Math.hypot(X-200,y-240)<12)return pick(GOLD);
+ if(y>240&&y<290&&Math.abs(Math.abs(X-200)-(y-240)*.55)<6)return pick(GOLD)},120,160,280,290);
+
+// розкриті стінки
+const panels=[[200,345],[125,385],[275,385],[200,425]];
+box.forEach((p,i)=>{const[cx,cy]=panels[i%4];let u,v;do{u=R()*2-1;v=R()*2-1}while(Math.abs(u)+Math.abs(v)>1);p.tx=cx+u*68;p.ty=cy+v*29;p.tc=Math.abs(u-v*.3)<.13?pick(GOLD):pick(i%4?RED:DARK)});
+
+// букет
+const heads=[[200,112,62],[137,188,49],[263,188,49]];
+function flower(X,y){
+ for(const[cx,cy,r]of[heads[1],heads[2],heads[0]]){
+  const dx=X-cx,dy=(y-cy)*1.2,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
+  if(d<r*.2)return pick(['#ffb02e','#f28c18','#ffd24a']);
+  if(d<r*(.45+.55*Math.pow(Math.abs(Math.cos(a*6)),.6)))return pick(['#fff','#e9e9ee','#cfd0d8'])}
+ for(const[cx,cy]of heads){const t=(y-cy)/(385-cy);if(t>0&&t<1&&Math.abs(X-mix(cx,200,t*t))<3)return '#7f9c7a'}
+ for(const[cx,cy,a]of[[165,292,.6],[235,292,-.6],[172,335,.3],[228,335,-.3]]){
+  const dx=X-cx,dy=y-cy,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);
+  if(Math.hypot(u/32,v/9)<1)return pick(['#6f8f6c','#93ab8e','#5d7a5c'])}}
+const bouquet=grid(flower,75,45,325,390);
+
+const stars=Array.from({length:70},()=>({x:R(),y:R(),s:R()}));
+const spark=Array.from({length:420},()=>({a:R()*6.283,v:40+R()*210,s:R(),col:pick(['#fff','#f3d89a','#ff8a9a','#9fd8ff','#e0503c','#c9b6ff'])}));
+
+function ch(s,X,y,col,a){if(a<=0)return;x.globalAlpha=Math.min(1,a);x.fillStyle=col;x.fillText(s,X,y)}
+
+let t0=performance.now();
+c.addEventListener('pointerdown',()=>t0=performance.now());
+function frame(now){
+ const t=(now-t0)/1000;
+ x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,W,H);
+ x.font='bold 7px ui-monospace,Menlo,Consolas,monospace';x.textAlign='center';x.textBaseline='middle';
+ for(const s of stars)ch('·',s.x*W,s.y*H,'#fff',.25+.25*Math.sin(t*2+s.s*9));
+ x.save();x.translate(W/2-200*S,H/2-245*S);x.scale(S,S);
+ x.font='bold 7px ui-monospace,Menlo,Consolas,monospace';
+
+ const open=ease((t-4.9)/1.1),unwrap=ease((t-3.1)/1),lift=ease((t-4.2)/.8);
+ // коробка: збирається, потім розкладається
+ for(const p of box){const k=ease((t-.9-(400-p.y)/130*.8-p.s*.3)/.7);
+  const gold=GOLD.includes(p.col),col=open>.5?p.tc:(gold&&unwrap>p.s?RED[0]:p.col);
+  ch(p.ch,mix(mix(200+(p.rx-.5)*300,p.x,k),p.tx,open),mix(mix(p.y+60+p.ry*60,p.y,k),p.ty,open),col,k*(t>7?.8:1))}
+ // кришка
+ for(const p of lid){const k=ease((t-1.5-p.s*.6)/.7),gone=ease((t-4.9-p.s*.3)/.7);
+  ch(p.ch,p.x+(p.rx-.5)*220*gone,p.y-75*lift-90*gone,p.col,k*(1-gone))}
+ // бант і стрічка, що розлітається в лінію
+ for(const p of bow){const k=ease((t-p.s*.9)/1),gone=ease((t-4.1)/.6);
+  const lx=(p.rx*520)-60,ly=250+(p.ry<.5?-5:5)+(lx-200)*.07;
+  ch('=',mix(mix(p.rx*400,p.x,k),lx,unwrap),mix(mix(p.ry*480,p.y,k),ly,unwrap),p.col,k*(1-gone))}
+ // промені з коробки
+ if(t>4.2&&t<5.4)for(let i=0;i<14;i++){const a=-2.7+i*.165;for(let j=0;j<14;j++){const r=40+j*9+(t-4.2)*60;ch(':',200+Math.cos(a)*r,245+Math.sin(a)*r,'#fff3d0',Math.sin((t-4.2)/1.2*3.14)*(1-j/15))}}
+ // спалах частинок
+ const e=t-4.8;
+ if(e>0)for(const p of spark){const d=1-Math.exp(-e*1.6),fall=Math.max(0,e-1)*18*(.5+p.s);
+  ch(p.s<.5?'*':'+',200+Math.cos(p.a)*p.v*d,240+Math.sin(p.a)*p.v*d*.9+fall,p.col,(1-e/5)*(.6+.4*Math.sin(t*9+p.s*20)))}
+ // букет
+ for(const p of bouquet){const up=ease((t-4.8-p.s*.3)/.8),k=ease((t-5.7-p.s*1.4)/1.2);
+  if(!up)continue;
+  const sx=20+p.rx*360,sy=30+p.ry*260,sway=Math.sin(t*1.4)*(390-p.y)*.012;
+  ch(p.ch,mix(mix(200,sx,up),p.x+sway,k),mix(mix(270,sy,up),p.y,k),p.col,up*(.85+.15*Math.sin(t*3+p.s*30)))}
+ x.restore();
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
